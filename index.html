@@ -1,0 +1,2415 @@
+```html
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MD-88 Takeoff Condition Computer & Rotation Simulator (100% Offline)</title>
+  <style>
+    :root {
+      --bg-app: #0a0d12;
+      --bg-panel: #121720;
+      --bg-card: #18202c;
+      --bg-input: #080b10;
+      --border: #263244;
+      --border-hi: #384963;
+      --text-main: #e2e8f0;
+      --text-muted: #94a3b8;
+      --text-dim: #64748b;
+      --amber: #f59e0b;
+      --amber-light: #fbbf24;
+      --green: #22c55e;
+      --cyan: #06b6d4;
+      --red: #ef4444;
+      --font-sans: 'Segoe UI', system-ui, -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif;
+      --font-mono: ui-monospace, 'Cascadia Code', 'Consolas', 'Liberation Mono', Menlo, monospace;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      background-color: var(--bg-app);
+      color: var(--text-main);
+      font-family: var(--font-sans);
+      line-height: 1.45;
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    /* Header */
+    header {
+      background: var(--bg-panel);
+      border-bottom: 1px solid var(--border);
+      padding: 12px 16px;
+      position: sticky;
+      top: 0;
+      z-index: 30;
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.45);
+    }
+
+    .header-inner {
+      max-width: 1360px;
+      margin: 0 auto;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .brand-icon {
+      width: 40px;
+      height: 40px;
+      border-radius: 10px;
+      background: rgba(245, 158, 11, 0.14);
+      border: 1px solid rgba(245, 158, 11, 0.45);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--amber-light);
+      flex-shrink: 0;
+    }
+
+    .brand-title {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .brand-title h1 {
+      font-size: 16px;
+      font-weight: 700;
+      letter-spacing: 0.4px;
+      color: #fff;
+    }
+
+    .offline-pill {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 5px;
+      background: rgba(34, 197, 94, 0.15);
+      color: #4ade80;
+      border: 1px solid rgba(34, 197, 94, 0.4);
+    }
+
+    .brand-sub {
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    .presets-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    button {
+      font-family: inherit;
+      cursor: pointer;
+      border-radius: 8px;
+      font-weight: 600;
+      transition: all 0.15s ease;
+    }
+
+    button:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    .btn-preset {
+      padding: 7px 11px;
+      font-size: 12px;
+      border: 1px solid var(--border-hi);
+      background: var(--bg-card);
+      color: var(--text-main);
+    }
+
+    .btn-preset:hover {
+      border-color: var(--amber);
+      color: var(--amber-light);
+    }
+
+    .btn-preset.opt {
+      background: rgba(34, 197, 94, 0.14);
+      border-color: rgba(34, 197, 94, 0.4);
+      color: #86efac;
+    }
+
+    .btn-preset.heavy {
+      background: rgba(245, 158, 11, 0.14);
+      border-color: rgba(245, 158, 11, 0.45);
+      color: #fcd34d;
+    }
+
+    .btn-preset.high {
+      background: rgba(239, 68, 68, 0.14);
+      border-color: rgba(239, 68, 68, 0.45);
+      color: #fca5a5;
+    }
+
+    /* Main Grid */
+    main {
+      max-width: 1360px;
+      margin: 0 auto;
+      padding: 16px;
+      display: grid;
+      grid-template-columns: 390px 1fr;
+      gap: 16px;
+    }
+
+    @media (max-width: 1024px) {
+      main {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .col-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .panel {
+      background: var(--bg-panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+    }
+
+    .panel-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding-bottom: 10px;
+      margin-bottom: 14px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .panel-title {
+      font-size: 12px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.7px;
+      color: var(--amber-light);
+    }
+
+    .panel-title.cyan { color: #22d3ee; }
+    .panel-title.green { color: #4ade80; }
+    .panel-title.white { color: #f8fafc; }
+
+    /* Unit Switch */
+    .unit-switch {
+      display: inline-flex;
+      background: var(--bg-input);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 2px;
+    }
+
+    .unit-btn {
+      padding: 4px 10px;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 700;
+      border: none;
+      border-radius: 6px;
+      background: transparent;
+      color: var(--text-muted);
+    }
+
+    .unit-btn.active {
+      background: var(--amber);
+      color: #090d16;
+    }
+
+    /* Form Controls */
+    .field-group {
+      margin-bottom: 14px;
+    }
+
+    .field-group:last-child {
+      margin-bottom: 0;
+    }
+
+    .field-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 5px;
+      gap: 8px;
+    }
+
+    .field-label {
+      font-size: 12px;
+      font-weight: 600;
+      color: #cbd5e1;
+    }
+
+    .field-hint {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--text-muted);
+    }
+
+    .badge-chip {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 5px;
+      border: 1px solid var(--border-hi);
+      background: var(--bg-card);
+      color: #67e8f9;
+    }
+
+    .input-wrap {
+      position: relative;
+      display: flex;
+      align-items: center;
+    }
+
+    input[type="number"] {
+      width: 100%;
+      background: var(--bg-input);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 10px;
+      font-family: var(--font-mono);
+      font-size: 14px;
+      font-weight: 700;
+      color: #fff;
+      outline: none;
+    }
+
+    input[type="number"]:focus {
+      border-color: var(--amber);
+    }
+
+    .input-suffix {
+      position: absolute;
+      right: 10px;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--amber-light);
+      pointer-events: none;
+    }
+
+    .slider-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .slider-row input[type="range"] {
+      flex: 1;
+    }
+
+    .slider-row .num-box {
+      width: 88px;
+      flex-shrink: 0;
+    }
+
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      height: 6px;
+      background: #232f42;
+      border-radius: 99px;
+      outline: none;
+    }
+
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: var(--amber);
+      border: 2px solid var(--bg-app);
+      cursor: pointer;
+    }
+
+    input[type="range"]::-moz-range-thumb {
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: var(--amber);
+      border: 2px solid var(--bg-app);
+      cursor: pointer;
+    }
+
+    .scale-labels {
+      display: flex;
+      justify-content: space-between;
+      font-family: var(--font-mono);
+      font-size: 10px;
+      color: var(--text-dim);
+      margin-top: 4px;
+    }
+
+    /* Weight Breakdown Card (ZFW + Fuel = TOW) */
+    .weight-box {
+      background: #0d121a;
+      border: 1px solid var(--border-hi);
+      border-radius: 10px;
+      padding: 11px;
+      margin-bottom: 14px;
+    }
+
+    .weight-row-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 9px;
+      margin-bottom: 10px;
+    }
+
+    .w-cell {
+      background: var(--bg-input);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 7px 9px;
+    }
+
+    .w-cell-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-family: var(--font-mono);
+      font-size: 10px;
+      color: var(--text-muted);
+      margin-bottom: 4px;
+    }
+
+    .w-cell-head strong {
+      color: #cbd5e1;
+    }
+
+    .struct-bar-wrap {
+      margin-top: 6px;
+    }
+
+    .struct-bar-track {
+      width: 100%;
+      height: 5px;
+      background: #1e293b;
+      border-radius: 99px;
+      overflow: hidden;
+    }
+
+    .struct-bar-fill {
+      height: 100%;
+      background: var(--green);
+      transition: width 0.2s ease, background-color 0.2s ease;
+    }
+
+    .struct-bar-meta {
+      display: flex;
+      justify-content: space-between;
+      font-family: var(--font-mono);
+      font-size: 9.5px;
+      color: var(--text-muted);
+      margin-top: 3px;
+    }
+
+    /* Flap Buttons */
+    .flap-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+    }
+
+    .flap-btn {
+      padding: 8px 4px;
+      font-family: var(--font-mono);
+      font-size: 12px;
+      font-weight: 700;
+      background: var(--bg-input);
+      border: 1px solid var(--border);
+      color: var(--text-muted);
+    }
+
+    .flap-btn.active {
+      background: rgba(245, 158, 11, 0.18);
+      border-color: var(--amber);
+      color: var(--amber-light);
+    }
+
+    /* V-Speeds Grid */
+    .vspeed-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+    }
+
+    .vspeed-box {
+      background: var(--bg-input);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 7px 8px;
+    }
+
+    .vspeed-box.vr {
+      border-color: rgba(245, 158, 11, 0.55);
+    }
+
+    .vspeed-box span {
+      display: block;
+      font-family: var(--font-mono);
+      font-size: 10px;
+      color: var(--text-muted);
+    }
+
+    .vspeed-box.vr span {
+      color: var(--amber-light);
+      font-weight: 700;
+    }
+
+    .vspeed-box input {
+      border: none;
+      padding: 3px 0 0 0;
+      font-size: 15px;
+      background: transparent;
+    }
+
+    .mini-action {
+      font-size: 11px;
+      padding: 3px 8px;
+      background: rgba(6, 182, 212, 0.15);
+      border: 1px solid rgba(6, 182, 212, 0.4);
+      color: #67e8f9;
+    }
+
+    .mini-action.green {
+      background: rgba(34, 197, 94, 0.16);
+      border-color: rgba(34, 197, 94, 0.45);
+      color: #86efac;
+    }
+
+    /* Right Workspace Top Grid: TCC + Vertical Green Band */
+    .top-instruments {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+    }
+
+    @media (max-width: 768px) {
+      .top-instruments {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    /* TCC Drum Unit */
+    .tcc-housing {
+      background: #070a0f;
+      border: 2px solid #2c384b;
+      border-radius: 12px;
+      padding: 14px;
+      box-shadow: inset 0 2px 10px rgba(0, 0, 0, 0.85);
+    }
+
+    .tcc-label {
+      display: block;
+      text-align: center;
+      font-family: var(--font-mono);
+      font-size: 10px;
+      letter-spacing: 1px;
+      color: var(--text-muted);
+      margin-bottom: 6px;
+    }
+
+    .tcc-drum {
+      width: 154px;
+      margin: 0 auto;
+      padding: 10px 12px;
+      border-radius: 8px;
+      border: 1px solid #475569;
+      background: linear-gradient(180deg, #040609 0%, #141c29 50%, #040609 100%);
+      display: flex;
+      align-items: baseline;
+      justify-content: center;
+      gap: 6px;
+    }
+
+    .tcc-drum-val {
+      font-family: var(--font-mono);
+      font-size: 32px;
+      font-weight: 700;
+      color: var(--amber-light);
+    }
+
+    .tcc-drum-unit {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      font-weight: 700;
+      color: #cbd5e1;
+    }
+
+    .tcc-wheels {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-top: 12px;
+      padding-top: 10px;
+      border-top: 1px solid #1e293b;
+    }
+
+    .tcc-wheel {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 7px;
+      text-align: center;
+    }
+
+    .tcc-wheel span {
+      display: block;
+      font-family: var(--font-mono);
+      font-size: 10px;
+      color: var(--text-muted);
+    }
+
+    .tcc-wheel strong {
+      font-family: var(--font-mono);
+      font-size: 15px;
+      color: #fff;
+    }
+
+    /* Warning Banner */
+    .status-banner {
+      margin-top: 12px;
+      padding: 10px 12px;
+      border-radius: 9px;
+      border: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .status-banner.ok {
+      background: rgba(34, 197, 94, 0.14);
+      border-color: rgba(34, 197, 94, 0.45);
+    }
+
+    .status-banner.warn {
+      background: rgba(245, 158, 11, 0.15);
+      border-color: rgba(245, 158, 11, 0.5);
+    }
+
+    .status-banner.danger {
+      background: rgba(239, 68, 68, 0.18);
+      border-color: var(--red);
+    }
+
+    .status-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .led {
+      width: 11px;
+      height: 11px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+
+    .led.ok { background: var(--green); box-shadow: 0 0 8px var(--green); }
+    .led.warn { background: var(--amber); box-shadow: 0 0 8px var(--amber); }
+    .led.danger { background: var(--red); box-shadow: 0 0 10px var(--red); animation: blink 0.9s infinite; }
+
+    @keyframes blink {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.25; }
+    }
+
+    .status-title {
+      font-size: 12px;
+      font-weight: 700;
+    }
+
+    .status-desc {
+      font-size: 11px;
+      color: #cbd5e1;
+    }
+
+    .delta-pill {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 700;
+      padding: 4px 8px;
+      border-radius: 6px;
+      background: #090d14;
+      border: 1px solid var(--border-hi);
+      white-space: nowrap;
+    }
+
+    /* Vertical Green Band Gauge */
+    .gauge-layout {
+      display: flex;
+      gap: 14px;
+      align-items: stretch;
+    }
+
+    .vert-scale-box {
+      width: 96px;
+      flex-shrink: 0;
+      background: #070a0f;
+      border: 1px solid #2c384b;
+      border-radius: 10px;
+      padding: 10px 8px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    .vert-track {
+      position: relative;
+      width: 34px;
+      height: 185px;
+      background: #141b26;
+      border: 1px solid #334155;
+      border-radius: 6px;
+      margin: 6px 0;
+    }
+
+    .vert-green-band {
+      position: absolute;
+      left: 0;
+      right: 0;
+      background: rgba(34, 197, 94, 0.28);
+      border-top: 2px solid var(--green);
+      border-bottom: 2px solid var(--green);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .vert-green-band span {
+      writing-mode: vertical-rl;
+      transform: rotate(180deg);
+      font-family: var(--font-mono);
+      font-size: 9px;
+      font-weight: 700;
+      color: #4ade80;
+      letter-spacing: 0.8px;
+    }
+
+    .bug-tcc {
+      position: absolute;
+      left: -6px;
+      right: -6px;
+      height: 2px;
+      background: var(--cyan);
+      z-index: 10;
+    }
+
+    .bug-tcc::before {
+      content: 'TCC';
+      position: absolute;
+      left: -26px;
+      top: -6px;
+      font-family: var(--font-mono);
+      font-size: 9px;
+      font-weight: 700;
+      color: #22d3ee;
+    }
+
+    .bug-act {
+      position: absolute;
+      left: -4px;
+      right: -4px;
+      height: 4px;
+      background: var(--amber-light);
+      box-shadow: 0 0 8px var(--amber);
+      z-index: 20;
+    }
+
+    .bug-act::after {
+      content: 'ACT';
+      position: absolute;
+      right: -26px;
+      top: -6px;
+      font-family: var(--font-mono);
+      font-size: 9px;
+      font-weight: 700;
+      color: var(--amber-light);
+    }
+
+    .gauge-info {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .readout-pair {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .mini-stat {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px;
+    }
+
+    .mini-stat span {
+      display: block;
+      font-family: var(--font-mono);
+      font-size: 10px;
+      color: var(--text-muted);
+    }
+
+    .mini-stat strong {
+      font-family: var(--font-mono);
+      font-size: 14px;
+    }
+
+    .feel-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px;
+      font-size: 12px;
+    }
+
+    .feel-card-head {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 700;
+      margin-bottom: 4px;
+    }
+
+    /* Simulation Controls & Canvas */
+    .sim-toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+
+    .sim-btns {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .btn-sim {
+      padding: 7px 12px;
+      font-size: 12px;
+      border: 1px solid var(--border-hi);
+      background: var(--bg-card);
+      color: #fff;
+    }
+
+    .btn-sim.primary {
+      background: var(--amber);
+      border-color: var(--amber);
+      color: #090d16;
+      font-weight: 700;
+    }
+
+    .btn-sim.primary:hover {
+      background: var(--amber-light);
+    }
+
+    .btn-sim.speed.active {
+      background: rgba(6, 182, 212, 0.2);
+      border-color: var(--cyan);
+      color: #67e8f9;
+    }
+
+    .canvas-frame {
+      position: relative;
+      width: 100%;
+      height: 265px;
+      background: #06090f;
+      border: 1px solid var(--border-hi);
+      border-radius: 10px;
+      overflow: hidden;
+    }
+
+    canvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    .hud-strip {
+      position: absolute;
+      top: 10px;
+      left: 10px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      pointer-events: none;
+    }
+
+    .hud-box {
+      background: rgba(10, 13, 18, 0.88);
+      border: 1px solid #334155;
+      border-radius: 7px;
+      padding: 4px 8px;
+    }
+
+    .hud-box span {
+      display: block;
+      font-family: var(--font-mono);
+      font-size: 9px;
+      color: var(--text-muted);
+    }
+
+    .hud-box strong {
+      font-family: var(--font-mono);
+      font-size: 13px;
+      color: #fff;
+    }
+
+    .hud-callout {
+      position: absolute;
+      top: 10px;
+      right: 10px;
+      background: rgba(10, 13, 18, 0.92);
+      border: 1px solid rgba(245, 158, 11, 0.5);
+      border-radius: 7px;
+      padding: 5px 10px;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--amber-light);
+      pointer-events: none;
+    }
+
+    .metrics-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 10px;
+      margin-top: 12px;
+    }
+
+    @media (max-width: 640px) {
+      .metrics-grid {
+        grid-template-columns: repeat(2, 1fr);
+      }
+    }
+
+    .metric-tile {
+      background: var(--bg-input);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 9px 10px;
+    }
+
+    .metric-tile span {
+      display: block;
+      font-family: var(--font-mono);
+      font-size: 10px;
+      color: var(--text-muted);
+      margin-bottom: 2px;
+    }
+
+    .metric-tile strong {
+      font-family: var(--font-mono);
+      font-size: 13px;
+    }
+
+    /* Advisor Grid */
+    .advisor-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+
+    @media (max-width: 768px) {
+      .advisor-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .adv-box {
+      background: var(--bg-input);
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 12px;
+      font-size: 12px;
+    }
+
+    .adv-box.warn { border-color: rgba(245, 158, 11, 0.45); }
+    .adv-box.danger { border-color: rgba(239, 68, 68, 0.5); }
+    .adv-box.ok { border-color: rgba(34, 197, 94, 0.45); }
+
+    .adv-title {
+      font-weight: 700;
+      text-transform: uppercase;
+      font-size: 11px;
+      letter-spacing: 0.5px;
+      margin-bottom: 6px;
+    }
+
+    .adv-box ul {
+      margin-top: 6px;
+      padding-left: 16px;
+      color: #cbd5e1;
+    }
+
+    .adv-box li {
+      margin-bottom: 4px;
+    }
+
+    /* Accordion */
+    details {
+      background: var(--bg-panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px 16px;
+    }
+
+    summary {
+      font-size: 12px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.6px;
+      color: #cbd5e1;
+      cursor: pointer;
+      list-style: none;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .env-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-top: 12px;
+      padding-top: 12px;
+      border-top: 1px solid var(--border);
+    }
+
+    /* Toast */
+    .toast {
+      position: fixed;
+      bottom: 16px;
+      right: 16px;
+      background: #0f172a;
+      border: 1px solid var(--green);
+      color: #86efac;
+      padding: 10px 14px;
+      border-radius: 9px;
+      font-family: var(--font-mono);
+      font-size: 12px;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.6);
+      display: none;
+      z-index: 50;
+    }
+  </style>
+</head>
+<body>
+
+  <header>
+    <div class="header-inner">
+      <div class="brand">
+        <div class="brand-icon" aria-hidden="true">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M2 16h15l5-9M15 7h7M5 16l2 3h6l2-3" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </div>
+        <div>
+          <div class="brand-title">
+            <h1>MD-88 TAKEOFF TRIM &amp; ROTATION LAB</h1>
+            <span class="offline-pill">MODO OFFLINE / LOCAL ACTIVO</span>
+          </div>
+          <div class="brand-sub">Peso y Balance (ZFW + Fuel = TOW), Takeoff Condition Computer (TCC) y Simulador de Despegue</div>
+        </div>
+      </div>
+
+      <div class="presets-bar">
+        <button type="button" class="btn-preset opt" onclick="applyPreset('optimal')">Caso Base Óptimo (2.2 ANU)</button>
+        <button type="button" class="btn-preset heavy" onclick="applyPreset('heavy_trim')">Nariz Pesada (Trim 0.8 ANU)</button>
+        <button type="button" class="btn-preset heavy" onclick="applyPreset('heavy_cg')">CG Real Adelantado (17.5%)</button>
+        <button type="button" class="btn-preset high" onclick="applyPreset('high_trim')">Exceso Nose-Up (5.4 ANU)</button>
+        <button type="button" class="btn-preset" onclick="restoreDefaults()">Restaurar Defecto</button>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <!-- LEFT COLUMN: INPUTS -->
+    <div class="col-stack">
+      <section class="panel">
+        <div class="panel-header">
+          <span class="panel-title">1. Pesos (ZFW / Fuel / TOW) y Centrado</span>
+          <div class="unit-switch">
+            <button type="button" id="btn-lb" class="unit-btn active" onclick="setWeightUnit('lb')">LB</button>
+            <button type="button" id="btn-kg" class="unit-btn" onclick="setWeightUnit('kg')">KG</button>
+          </div>
+        </div>
+
+        <!-- ZFW + Takeoff Fuel = TOW Integrated Block -->
+        <div class="weight-box">
+          <div class="weight-row-grid">
+            <div class="w-cell">
+              <div class="w-cell-head">
+                <strong>ZFW (Zero Fuel)</strong>
+                <span id="zfw-alt-unit">52,059 kg</span>
+              </div>
+              <div class="input-wrap">
+                <input id="input-zfw" type="number" step="100" value="114770" oninput="syncZfw()" />
+                <span id="zfw-unit-tag" class="input-suffix">LB</span>
+              </div>
+              <div class="struct-bar-wrap">
+                <div class="struct-bar-track">
+                  <div id="bar-mzfw" class="struct-bar-fill" style="width: 94%;"></div>
+                </div>
+                <div class="struct-bar-meta">
+                  <span id="mzfw-lbl">MZFW: 122,000 lb</span>
+                  <span id="mzfw-status" style="color:#4ade80;">OK</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="w-cell">
+              <div class="w-cell-head">
+                <strong>TAKEOFF FUEL</strong>
+                <span id="fuel-alt-unit">9,979 kg</span>
+              </div>
+              <div class="input-wrap">
+                <input id="input-fuel" type="number" step="100" value="22000" oninput="syncFuel()" />
+                <span id="fuel-unit-tag" class="input-suffix">LB</span>
+              </div>
+              <div class="struct-bar-wrap">
+                <div class="struct-bar-track">
+                  <div id="bar-fuel" class="struct-bar-fill" style="width: 56%; background:#06b6d4;"></div>
+                </div>
+                <div class="struct-bar-meta">
+                  <span id="maxfuel-lbl">Cap: 39,100 lb</span>
+                  <span id="fuel-pct-lbl" style="color:#67e8f9;">16.1% TOW</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- TOW (Auto-computed ZFW + Fuel, also directly editable) -->
+          <div class="field-group" style="margin-bottom:0;">
+            <div class="field-top">
+              <label class="field-label" for="input-tow" style="color:#fff;">TOW = ZFW + Takeoff Fuel</label>
+              <span id="tow-alt-unit" class="field-hint">62,038 kg</span>
+            </div>
+            <div class="slider-row">
+              <input id="slider-tow" type="range" min="95000" max="160000" step="100" value="136770" oninput="syncTow('slider')" />
+              <div class="input-wrap num-box" style="width: 118px;">
+                <input id="input-tow" type="number" step="100" value="136770" oninput="syncTow('input')" />
+                <span id="tow-unit-tag" class="input-suffix">LB</span>
+              </div>
+            </div>
+            <div class="struct-bar-wrap">
+              <div class="struct-bar-track">
+                <div id="bar-mtow" class="struct-bar-fill" style="width: 91%;"></div>
+              </div>
+              <div class="struct-bar-meta">
+                <span id="mtow-lbl">MTOW Std: 149,500 lb</span>
+                <span id="tow-struct-status" style="color:#4ade80;">Margen: +12,730 lb (OK)</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Declared % MAC (Load Sheet) -->
+        <div class="field-group">
+          <div class="field-top">
+            <label class="field-label" for="input-mac-decl">% MAC Declarado (Load Sheet)</label>
+            <span id="cg-badge" class="badge-chip">Normal / Medio</span>
+          </div>
+          <div class="slider-row">
+            <input id="slider-mac-decl" type="range" min="8.0" max="34.0" step="0.1" value="21.3" oninput="syncMacDecl('slider')" />
+            <div class="input-wrap num-box">
+              <input id="input-mac-decl" type="number" min="8.0" max="34.0" step="0.1" value="21.3" oninput="syncMacDecl('input')" />
+              <span class="input-suffix">%</span>
+            </div>
+          </div>
+          <div class="scale-labels">
+            <span>8.0% Fwd</span>
+            <span>21.3% Ref</span>
+            <span>34.0% Aft</span>
+          </div>
+        </div>
+
+        <!-- Real % MAC (Actual Aircraft CG) -->
+        <div class="field-group">
+          <div class="field-top">
+            <label class="field-label" for="input-mac-real">% MAC Real del Avión</label>
+            <button type="button" class="mini-action" onclick="syncRealToDeclared()">Igualar al Declarado</button>
+          </div>
+          <div class="slider-row">
+            <input id="slider-mac-real" type="range" min="8.0" max="34.0" step="0.1" value="21.3" oninput="syncMacReal('slider')" />
+            <div class="input-wrap num-box">
+              <input id="input-mac-real" type="number" min="8.0" max="34.0" step="0.1" value="21.3" oninput="syncMacReal('input')" />
+              <span class="input-suffix">%</span>
+            </div>
+          </div>
+          <div class="scale-labels">
+            <span id="cg-discrepancy-lbl" style="color:#94a3b8;">Sin discrepancia de carga (Δ 0.0% MAC)</span>
+          </div>
+        </div>
+
+        <!-- Takeoff Flaps -->
+        <div class="field-group">
+          <div class="field-top">
+            <span class="field-label">Configuración de Flaps (Despegue)</span>
+          </div>
+          <div class="flap-grid">
+            <button type="button" class="flap-btn" data-flap="0" onclick="selectFlap(0)">FLAP 0°</button>
+            <button type="button" class="flap-btn" data-flap="5" onclick="selectFlap(5)">FLAP 5°</button>
+            <button type="button" class="flap-btn active" data-flap="11" onclick="selectFlap(11)">FLAP 11°</button>
+            <button type="button" class="flap-btn" data-flap="15" onclick="selectFlap(15)">FLAP 15°</button>
+          </div>
+        </div>
+
+        <!-- V-Speeds -->
+        <div class="field-group">
+          <div class="field-top">
+            <span class="field-label">Velocidades de Despegue (KIAS)</span>
+            <button type="button" class="mini-action" onclick="autoComputeVSpeeds()">Auto-calcular V1/V2</button>
+          </div>
+          <div class="vspeed-grid">
+            <div class="vspeed-box">
+              <span>V1 (Decisión)</span>
+              <input id="input-v1" type="number" value="139" oninput="handleGenericInput()" />
+            </div>
+            <div class="vspeed-box vr">
+              <span>VR (Rotación)</span>
+              <input id="input-vr" type="number" value="145" oninput="handleGenericInput()" />
+            </div>
+            <div class="vspeed-box">
+              <span>V2 (Seguridad)</span>
+              <input id="input-v2" type="number" value="153" oninput="handleGenericInput()" />
+            </div>
+          </div>
+        </div>
+
+        <!-- Applied Stabilizer Trim -->
+        <div class="field-group" style="padding-top:12px; border-top:1px solid var(--border);">
+          <div class="field-top">
+            <label class="field-label" for="input-applied-trim" style="color:#fff;">Trim Aplicado en Pedestal (ANU)</label>
+            <button type="button" class="mini-action green" onclick="matchTccTrim()">Igualar al TCC</button>
+          </div>
+          <div class="slider-row">
+            <input id="slider-trim" type="range" min="0.0" max="9.0" step="0.1" value="0.8" oninput="syncTrim('slider')" />
+            <div class="input-wrap num-box" style="width: 102px;">
+              <input id="input-applied-trim" type="number" min="0.0" max="9.0" step="0.1" value="0.8" oninput="syncTrim('input')" />
+              <span class="input-suffix">ANU</span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <details>
+        <summary>
+          <span>2. Parámetros de Pista y Ambiente (Opcional)</span>
+          <span style="color:var(--amber-light); font-family:var(--font-mono);">▼</span>
+        </summary>
+        <div class="env-grid">
+          <div>
+            <label class="field-hint" for="input-rwy">Longitud Pista (ft)</label>
+            <input id="input-rwy" type="number" value="9500" step="100" oninput="handleGenericInput()" />
+          </div>
+          <div>
+            <label class="field-hint" for="input-alt">Elevación / PA (ft)</label>
+            <input id="input-alt" type="number" value="500" step="100" oninput="handleGenericInput()" />
+          </div>
+          <div>
+            <label class="field-hint" for="input-oat">Temperatura OAT (°C)</label>
+            <input id="input-oat" type="number" value="22" step="1" oninput="handleGenericInput()" />
+          </div>
+          <div>
+            <label class="field-hint" for="input-wind">Viento (+Cara / -Cola kt)</label>
+            <input id="input-wind" type="number" value="5" step="1" oninput="handleGenericInput()" />
+          </div>
+        </div>
+      </details>
+    </div>
+
+    <!-- RIGHT COLUMN: TCC, VERTICAL GREEN BAND, SIMULATOR & ADVISOR -->
+    <div class="col-stack">
+      <div class="top-instruments">
+        <!-- Virtual TCC Unit -->
+        <section class="panel">
+          <div class="panel-header">
+            <span class="panel-title">Takeoff Condition Computer (TCC)</span>
+            <span class="badge-chip" style="color:#cbd5e1;">PEDESTAL UNIT</span>
+          </div>
+
+          <div class="tcc-housing">
+            <span class="tcc-label">TAKEOFF CONDITION LONG TRIM</span>
+            <div class="tcc-drum">
+              <span id="tcc-rec-trim" class="tcc-drum-val">2.2</span>
+              <span class="tcc-drum-unit">ANU</span>
+            </div>
+
+            <div class="tcc-wheels">
+              <div class="tcc-wheel">
+                <span>WHEEL 1: CG (% MAC)</span>
+                <strong id="tcc-wheel-cg">21.3%</strong>
+              </div>
+              <div class="tcc-wheel">
+                <span>WHEEL 2: FLAP POS</span>
+                <strong id="tcc-wheel-flap">11°</strong>
+              </div>
+            </div>
+          </div>
+
+          <div id="status-banner" class="status-banner warn">
+            <div class="status-left">
+              <span id="status-led" class="led warn"></span>
+              <div>
+                <div id="status-title" class="status-title" style="color:#fcd34d;">TRIM BAJO DETECTADO</div>
+                <div id="status-desc" class="status-desc">Trim aplicado 1.7 ANU por debajo del requerido.</div>
+              </div>
+            </div>
+            <span id="delta-pill" class="delta-pill" style="color:#fcd34d;">Δ -1.7 ANU</span>
+          </div>
+        </section>
+
+        <!-- Vertical Green Band & Rotation Assessment -->
+        <section class="panel">
+          <div class="panel-header">
+            <span class="panel-title cyan">Banda Verde Estabilizador (Long Trim)</span>
+            <span id="horn-badge" class="badge-chip" style="color:#4ade80;">HORN: SILENT</span>
+          </div>
+
+          <div class="gauge-layout">
+            <div class="vert-scale-box">
+              <span style="font-family:var(--font-mono); font-size:9px; color:#94a3b8;">+12 ANU</span>
+              <div class="vert-track">
+                <div id="vert-green-band" class="vert-green-band" style="bottom: 1.6%; height: 50%;">
+                  <span>GREEN BAND</span>
+                </div>
+                <div id="bug-tcc" class="bug-tcc" style="bottom: 18.3%;"></div>
+                <div id="bug-act" class="bug-act" style="bottom: 4.1%;"></div>
+              </div>
+              <span style="font-family:var(--font-mono); font-size:9px; color:#94a3b8;">0.0 ANU</span>
+            </div>
+
+            <div class="gauge-info">
+              <div class="readout-pair">
+                <div class="mini-stat">
+                  <span>TRIM REQUERIDO (REAL)</span>
+                  <strong id="stat-req-real" style="color:#22d3ee;">2.2 ANU</strong>
+                </div>
+                <div class="mini-stat">
+                  <span>TRIM APLICADO (ACT)</span>
+                  <strong id="stat-act-trim" style="color:#fbbf24;">0.5 ANU</strong>
+                </div>
+              </div>
+
+              <div class="feel-card">
+                <div id="feel-head" class="feel-card-head" style="color:#fbbf24;">NARIZ PESADA / ROTACIÓN TARDÍA</div>
+                <p id="feel-body" style="color:#cbd5e1; line-height:1.45;">
+                  Falta momento aerodinámico nose-up en el estabilizador horizontal. Al llegar a 145 KIAS la columna exige alta tracción y alarga la carrera en pista.
+                </p>
+              </div>
+            </div>
+          </div>
+        </section>
+      </div>
+
+      <!-- Dynamic Runway & Rotation Simulator -->
+      <section class="panel">
+        <div class="sim-toolbar">
+          <div>
+            <div class="panel-title white">3. Simulador Dinámico de Carrera y Rotación en Pista</div>
+            <div style="font-size:12px; color:var(--text-muted);">Aceleración desde 0 KIAS hasta superar VR (145 KIAS) y V2 con física de cabeceo en tiempo real.</div>
+          </div>
+          <div class="sim-btns">
+            <button type="button" id="btn-sim-play" class="btn-sim primary" onclick="startSimulation()">▶ INICIAR DESPEGUE</button>
+            <button type="button" id="btn-sim-pause" class="btn-sim" onclick="togglePauseSimulation()">❚❚ PAUSAR</button>
+            <button type="button" id="btn-sim-reset" class="btn-sim" onclick="resetSimulation()">↺ REINICIAR</button>
+            <button type="button" id="btn-speed-1x" class="btn-sim speed active" onclick="setSimSpeed(1.0)">1x</button>
+            <button type="button" id="btn-speed-2x" class="btn-sim speed" onclick="setSimSpeed(2.0)">2x</button>
+          </div>
+        </div>
+
+        <div class="canvas-frame">
+          <canvas id="simCanvas"></canvas>
+
+          <div class="hud-strip">
+            <div class="hud-box">
+              <span>VELOCIDAD (IAS)</span>
+              <strong id="hud-ias" style="color:#22d3ee;">0 KIAS</strong>
+            </div>
+            <div class="hud-box">
+              <span>DISTANCIA PISTA</span>
+              <strong id="hud-dist">0 ft (0 m)</strong>
+            </div>
+            <div class="hud-box">
+              <span>CABECEO (PITCH)</span>
+              <strong id="hud-pitch" style="color:#4ade80;">0.0°</strong>
+            </div>
+            <div class="hud-box">
+              <span>ESFUERZO COLUMNA</span>
+              <strong id="hud-force" style="color:#fbbf24;">0 lb</strong>
+            </div>
+          </div>
+
+          <div id="hud-callout" class="hud-callout">LISTO EN CABECERA</div>
+        </div>
+
+        <div class="metrics-grid">
+          <div class="metric-tile">
+            <span>FUERZA COLUMNA EN VR</span>
+            <strong id="metric-force" style="color:#fbbf24;">79 lb (Pesada)</strong>
+          </div>
+          <div class="metric-tile">
+            <span>DEMORA TRAS VR</span>
+            <strong id="metric-delay" style="color:#f87171;">+2.3 s (+560 ft)</strong>
+          </div>
+          <div class="metric-tile">
+            <span>CARRERA DESPEGUE EST.</span>
+            <strong id="metric-roll">6,310 ft (1,923 m)</strong>
+          </div>
+          <div class="metric-tile">
+            <span>MARGEN TAIL STRIKE (11.5°)</span>
+            <strong id="metric-tail" style="color:#4ade80;">Seguro (10.5° pico)</strong>
+          </div>
+        </div>
+      </section>
+
+      <!-- Operational Solver & Load Redistribution -->
+      <section class="panel">
+        <div class="panel-header">
+          <span class="panel-title green">4. Solucionador Operativo y Redistribución de Carga</span>
+          <button type="button" class="btn-preset" onclick="copyReport()">Copiar Resumen Despacho</button>
+        </div>
+        <div id="advisor-grid" class="advisor-grid"></div>
+      </section>
+    </div>
+  </main>
+
+  <div id="toast" class="toast">Resumen de despacho copiado al portapapeles.</div>
+
+  <script>
+    // =========================================================================
+    // CONSTANTS & PERSISTENT STATE (100% OFFLINE)
+    // =========================================================================
+    const KG_TO_LB = 2.20462;
+    const FT_TO_M = 0.3048;
+    const MZFW_LB = 122000;
+    const MTOW_LB = 149500;
+    const MAX_FUEL_LB = 39100;
+    const STORAGE_KEY = 'md88_trim_sim_state_v3';
+
+    const DEFAULT_STATE = {
+      weightUnit: 'lb',
+      zfwLb: 114770,
+      fuelLb: 22000,
+      towLb: 136770,
+      macDecl: 21.3,
+      macReal: 21.3,
+      flap: 11,
+      v1: 139,
+      vr: 145,
+      v2: 153,
+      appliedTrim: 0.8,
+      rwyFt: 9500,
+      altFt: 500,
+      oatC: 22,
+      windKt: 5
+    };
+
+    let state = { ...DEFAULT_STATE };
+
+    let sim = {
+      running: false,
+      paused: false,
+      speedMult: 1.0,
+      rafId: null,
+      time: 0,
+      ias: 0,
+      distFt: 0,
+      altFt: 0,
+      pitchDeg: 0,
+      vrTime: null,
+      liftoffDistFt: null,
+      callout: 'LISTO EN CABECERA'
+    };
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (e) {
+        // Ignore storage quota errors in restricted sandboxes
+      }
+    }
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          state = { ...DEFAULT_STATE, ...parsed };
+          if (!parsed.zfwLb && parsed.towLb) {
+            state.fuelLb = 22000;
+            state.zfwLb = Math.max(80000, parsed.towLb - state.fuelLb);
+          }
+        }
+      } catch (e) {
+        state = { ...DEFAULT_STATE };
+      }
+    }
+
+    // =========================================================================
+    // MD-88 AERODYNAMIC, TCC & WEIGHT-BALANCE MODEL
+    // =========================================================================
+    /**
+     * Exact MD-88 Takeoff Condition Computer (TCC) model:
+     * At 21.3% MAC and Flaps 11°, returns exactly 2.2 ANU.
+     * Linear aerodynamic slope: ~0.24 ANU per 1% MAC shift.
+     */
+    function computeTccTrim(macPct, flapDeg) {
+      const macRef = 21.3;
+      const baseAtRef = 2.2;
+      const flapAdj = {
+        0: 1.15,
+        5: 0.55,
+        11: 0.0,
+        15: -0.35
+      };
+      const offset = flapAdj[flapDeg] !== undefined ? flapAdj[flapDeg] : 0;
+      const val = baseAtRef + (macRef - macPct) * 0.24 + offset;
+      return Math.max(0.0, Math.min(10.0, Number(val.toFixed(1))));
+    }
+
+    function getGreenBand(flapDeg) {
+      const bands = {
+        0:  { min: 1.0, max: 7.2 },
+        5:  { min: 0.5, max: 6.8 },
+        11: { min: 0.2, max: 6.2 },
+        15: { min: 0.0, max: 5.8 }
+      };
+      return bands[flapDeg] || { min: 0.2, max: 6.2 };
+    }
+
+    function analyzeTakeoff() {
+      const tccDeclaredTrim = computeTccTrim(state.macDecl, state.flap);
+      const requiredRealTrim = computeTccTrim(state.macReal, state.flap);
+      const effectiveDelta = Number((state.appliedTrim - requiredRealTrim).toFixed(1));
+      const cgDiscrepancy = Number((state.macReal - state.macDecl).toFixed(1));
+
+      const band = getGreenBand(state.flap);
+      const inGreenBand = state.appliedTrim >= band.min && state.appliedTrim <= band.max;
+
+      // Column pull force in VR (nominal ~38 lb at 136,770 lb TOW)
+      const weightRatio = state.towLb / 136770;
+      const pullForceLb = Math.max(8, Math.min(125, Math.round(38 * weightRatio - effectiveDelta * 24)));
+
+      // Rotation delay after VR (seconds) & extra runway roll (ft)
+      let rotDelaySec = 0;
+      if (effectiveDelta < -0.3) {
+        rotDelaySec = Number((Math.abs(effectiveDelta + 0.3) * 1.35 * weightRatio).toFixed(1));
+      } else if (effectiveDelta > 0.5) {
+        rotDelaySec = Number((-Math.min(1.2, (effectiveDelta - 0.5) * 0.35)).toFixed(1));
+      }
+
+      const densityFactor = 1 + (state.altFt / 1000) * 0.03 + Math.max(0, state.oatC - 15) * 0.008;
+      const windFactor = 1 - state.windKt * 0.012;
+      const flapFactor = { 0: 1.16, 5: 1.07, 11: 1.0, 15: 0.95 }[state.flap] || 1.0;
+      const baseRollFt = 5750 * Math.pow(weightRatio, 1.8) * densityFactor * windFactor * flapFactor;
+      const extraRollFt = Math.round(rotDelaySec * (state.vr * 1.6878));
+      const totalRollFt = Math.round(baseRollFt + extraRollFt);
+
+      // Peak pitch angle & Tail Strike risk (MD-88 geometric tail strike on main gear ~11.5°)
+      const peakPitchDeg = Number((10.5 + Math.max(0, effectiveDelta * 1.15)).toFixed(1));
+      const tailStrikeRisk = peakPitchDeg >= 11.4 || effectiveDelta >= 2.4;
+
+      // Cargo shift calculation (Forward Cargo Hold to Aft Cargo Hold, arm ~46 ft on MD-88)
+      // Moment change needed to move CG from macReal back to 21.3% MAC (or macDecl)
+      const targetMac = state.macReal < 21.3 ? 21.3 : state.macDecl;
+      const macShiftNeeded = Math.max(0, Number((targetMac - state.macReal).toFixed(1)));
+      // MAC length on MD-88 ~ 143 in (11.92 ft). Shift_lb = (TOW * deltaMAC * 11.92) / 46 ft
+      const cargoShiftLb = Math.round((state.towLb * (macShiftNeeded / 100) * 11.92) / 46);
+
+      return {
+        tccDeclaredTrim,
+        requiredRealTrim,
+        effectiveDelta,
+        cgDiscrepancy,
+        band,
+        inGreenBand,
+        pullForceLb,
+        rotDelaySec,
+        extraRollFt,
+        totalRollFt,
+        peakPitchDeg,
+        tailStrikeRisk,
+        targetMac,
+        macShiftNeeded,
+        cargoShiftLb
+      };
+    }
+
+    // =========================================================================
+    // INPUT SYNCHRONIZATION & CONTROLS
+    // =========================================================================
+    function formatWeight(lbVal, unit) {
+      if (unit === 'lb') return Math.round(lbVal).toLocaleString();
+      return Math.round(lbVal / KG_TO_LB).toLocaleString();
+    }
+
+    function applyStateToInputs() {
+      const isLb = state.weightUnit === 'lb';
+      const uTag = isLb ? 'LB' : 'KG';
+      document.getElementById('btn-lb').className = isLb ? 'unit-btn active' : 'unit-btn';
+      document.getElementById('btn-kg').className = !isLb ? 'unit-btn active' : 'unit-btn';
+      document.getElementById('zfw-unit-tag').textContent = uTag;
+      document.getElementById('fuel-unit-tag').textContent = uTag;
+      document.getElementById('tow-unit-tag').textContent = uTag;
+
+      document.getElementById('input-zfw').value = isLb ? Math.round(state.zfwLb) : Math.round(state.zfwLb / KG_TO_LB);
+      document.getElementById('input-fuel').value = isLb ? Math.round(state.fuelLb) : Math.round(state.fuelLb / KG_TO_LB);
+
+      const sliderTow = document.getElementById('slider-tow');
+      const inputTow = document.getElementById('input-tow');
+      if (isLb) {
+        sliderTow.min = 95000;
+        sliderTow.max = 160000;
+        sliderTow.step = 100;
+        sliderTow.value = Math.round(state.towLb);
+        inputTow.value = Math.round(state.towLb);
+      } else {
+        sliderTow.min = Math.round(95000 / KG_TO_LB);
+        sliderTow.max = Math.round(160000 / KG_TO_LB);
+        sliderTow.step = 50;
+        const kgVal = Math.round(state.towLb / KG_TO_LB);
+        sliderTow.value = kgVal;
+        inputTow.value = kgVal;
+      }
+
+      document.getElementById('slider-mac-decl').value = state.macDecl;
+      document.getElementById('input-mac-decl').value = state.macDecl.toFixed(1);
+      document.getElementById('slider-mac-real').value = state.macReal;
+      document.getElementById('input-mac-real').value = state.macReal.toFixed(1);
+
+      document.querySelectorAll('.flap-btn').forEach(btn => {
+        const f = parseInt(btn.getAttribute('data-flap'), 10);
+        btn.className = f === state.flap ? 'flap-btn active' : 'flap-btn';
+      });
+
+      document.getElementById('input-v1').value = state.v1;
+      document.getElementById('input-vr').value = state.vr;
+      document.getElementById('input-v2').value = state.v2;
+
+      document.getElementById('slider-trim').value = state.appliedTrim;
+      document.getElementById('input-applied-trim').value = state.appliedTrim.toFixed(1);
+
+      document.getElementById('input-rwy').value = state.rwyFt;
+      document.getElementById('input-alt').value = state.altFt;
+      document.getElementById('input-oat').value = state.oatC;
+      document.getElementById('input-wind').value = state.windKt;
+    }
+
+    function setWeightUnit(unit) {
+      if (state.weightUnit === unit) return;
+      state.weightUnit = unit;
+      applyStateToInputs();
+      updateDashboard();
+      saveState();
+    }
+
+    function syncZfw() {
+      const raw = parseFloat(document.getElementById('input-zfw').value);
+      if (isNaN(raw) || raw < 0) return;
+      state.zfwLb = state.weightUnit === 'lb' ? raw : raw * KG_TO_LB;
+      state.towLb = state.zfwLb + state.fuelLb;
+      applyStateToInputs();
+      updateDashboard();
+      saveState();
+    }
+
+    function syncFuel() {
+      const raw = parseFloat(document.getElementById('input-fuel').value);
+      if (isNaN(raw) || raw < 0) return;
+      state.fuelLb = state.weightUnit === 'lb' ? raw : raw * KG_TO_LB;
+      state.towLb = state.zfwLb + state.fuelLb;
+      applyStateToInputs();
+      updateDashboard();
+      saveState();
+    }
+
+    function syncTow(source) {
+      const raw = parseFloat(document.getElementById(source === 'slider' ? 'slider-tow' : 'input-tow').value);
+      if (isNaN(raw) || raw < 0) return;
+      const newTowLb = state.weightUnit === 'lb' ? raw : raw * KG_TO_LB;
+      state.towLb = newTowLb;
+      if (newTowLb >= state.zfwLb) {
+        state.fuelLb = newTowLb - state.zfwLb;
+      } else {
+        state.fuelLb = 0;
+        state.zfwLb = newTowLb;
+      }
+      applyStateToInputs();
+      updateDashboard();
+      saveState();
+    }
+
+    function syncTow(source) {
+      const raw = parseFloat(document.getElementById(source === 'slider' ? 'slider-tow' : 'input-tow').value);
+      if (isNaN(raw)) return;
+      state.towLb = state.weightUnit === 'lb' ? raw : raw * KG_TO_LB;
+      applyStateToInputs();
+      updateDashboard();
+      saveState();
+    }
+
+    function syncMacDecl(source) {
+      const raw = parseFloat(document.getElementById(source === 'slider' ? 'slider-mac-decl' : 'input-mac-decl').value);
+      if (isNaN(raw)) return;
+      const clamped = Math.max(8.0, Math.min(34.0, raw));
+      const wasAligned = Math.abs(state.macReal - state.macDecl) < 0.05;
+      state.macDecl = clamped;
+      if (wasAligned) state.macReal = clamped;
+      applyStateToInputs();
+      updateDashboard();
+      saveState();
+    }
+
+    function syncMacReal(source) {
+      const raw = parseFloat(document.getElementById(source === 'slider' ? 'slider-mac-real' : 'input-mac-real').value);
+      if (isNaN(raw)) return;
+      state.macReal = Math.max(8.0, Math.min(34.0, raw));
+      applyStateToInputs();
+      updateDashboard();
+      saveState();
+    }
+
+    function syncRealToDeclared() {
+      state.macReal = state.macDecl;
+      applyStateToInputs();
+      updateDashboard();
+      saveState();
+    }
+
+    function selectFlap(flapDeg) {
+      state.flap = flapDeg;
+      applyStateToInputs();
+      updateDashboard();
+      saveState();
+    }
+
+    function syncTrim(source) {
+      const raw = parseFloat(document.getElementById(source === 'slider' ? 'slider-trim' : 'input-applied-trim').value);
+      if (isNaN(raw)) return;
+      state.appliedTrim = Math.max(0.0, Math.min(9.0, raw));
+      applyStateToInputs();
+      updateDashboard();
+      saveState();
+    }
+
+    function matchTccTrim() {
+      state.appliedTrim = computeTccTrim(state.macReal, state.flap);
+      applyStateToInputs();
+      updateDashboard();
+      saveState();
+    }
+
+    function autoComputeVSpeeds() {
+      const weightDeltaKl = (state.towLb - 136770) / 1000;
+      const flapOffset = { 0: 11, 5: 5, 11: 0, 15: -3 }[state.flap] || 0;
+      state.vr = Math.round(145 + weightDeltaKl * 0.65 + flapOffset);
+      state.v1 = state.vr - 6;
+      state.v2 = state.vr + 8;
+      applyStateToInputs();
+      updateDashboard();
+      saveState();
+    }
+
+    function handleGenericInput() {
+      state.v1 = parseFloat(document.getElementById('input-v1').value) || 139;
+      state.vr = parseFloat(document.getElementById('input-vr').value) || 145;
+      state.v2 = parseFloat(document.getElementById('input-v2').value) || 153;
+      state.rwyFt = parseFloat(document.getElementById('input-rwy').value) || 9500;
+      state.altFt = parseFloat(document.getElementById('input-alt').value) || 500;
+      state.oatC = parseFloat(document.getElementById('input-oat').value) || 22;
+      state.windKt = parseFloat(document.getElementById('input-wind').value) || 0;
+      updateDashboard();
+      saveState();
+    }
+
+    function applyPreset(type) {
+      state = { ...DEFAULT_STATE };
+      if (type === 'optimal') {
+        state.appliedTrim = 2.2;
+      } else if (type === 'heavy_trim') {
+        state.appliedTrim = 0.8;
+      } else if (type === 'heavy_cg') {
+        state.macDecl = 21.3;
+        state.macReal = 17.5;
+        state.appliedTrim = 2.2;
+      } else if (type === 'high_trim') {
+        state.appliedTrim = 5.4;
+      }
+      resetSimulation();
+      applyStateToInputs();
+      updateDashboard();
+      saveState();
+    }
+
+    function restoreDefaults() {
+      state = { ...DEFAULT_STATE };
+      resetSimulation();
+      applyStateToInputs();
+      updateDashboard();
+      saveState();
+      showToast('Valores por defecto restaurados.');
+    }
+
+    // =========================================================================
+    // DASHBOARD RENDERING
+    // =========================================================================
+    function updateDashboard() {
+      const a = analyzeTakeoff();
+      const isLb = state.weightUnit === 'lb';
+      const altUnit = isLb ? 'kg' : 'lb';
+      const curUnit = isLb ? 'lb' : 'kg';
+
+      // ZFW, Fuel & TOW Secondary Unit Displays
+      document.getElementById('zfw-alt-unit').textContent = `${formatWeight(state.zfwLb, altUnit)} ${altUnit}`;
+      document.getElementById('fuel-alt-unit').textContent = `${formatWeight(state.fuelLb, altUnit)} ${altUnit}`;
+      document.getElementById('tow-alt-unit').textContent = `${formatWeight(state.towLb, altUnit)} ${altUnit}`;
+
+      // Structural Bars & Limits (MZFW, Fuel Capacity, MTOW)
+      const mzfwPct = Math.min(100, (state.zfwLb / MZFW_LB) * 100);
+      const barMzfw = document.getElementById('bar-mzfw');
+      barMzfw.style.width = `${mzfwPct}%`;
+      document.getElementById('mzfw-lbl').textContent = `MZFW: ${formatWeight(MZFW_LB, curUnit)} ${curUnit}`;
+      const mzfwStatus = document.getElementById('mzfw-status');
+      if (state.zfwLb > MZFW_LB) {
+        barMzfw.style.backgroundColor = '#ef4444';
+        mzfwStatus.textContent = `EXCEDE +${formatWeight(state.zfwLb - MZFW_LB, curUnit)} ${curUnit}`;
+        mzfwStatus.style.color = '#f87171';
+      } else {
+        barMzfw.style.backgroundColor = mzfwPct > 96 ? '#f59e0b' : '#22c55e';
+        mzfwStatus.textContent = `OK (-${formatWeight(MZFW_LB - state.zfwLb, curUnit)})`;
+        mzfwStatus.style.color = '#4ade80';
+      }
+
+      const fuelPctCap = Math.min(100, (state.fuelLb / MAX_FUEL_LB) * 100);
+      document.getElementById('bar-fuel').style.width = `${fuelPctCap}%`;
+      document.getElementById('maxfuel-lbl').textContent = `Cap: ${formatWeight(MAX_FUEL_LB, curUnit)} ${curUnit}`;
+      const fuelRatioTow = state.towLb > 0 ? ((state.fuelLb / state.towLb) * 100).toFixed(1) : '0.0';
+      document.getElementById('fuel-pct-lbl').textContent = `${fuelRatioTow}% TOW`;
+
+      const mtowPct = Math.min(100, (state.towLb / MTOW_LB) * 100);
+      const barMtow = document.getElementById('bar-mtow');
+      barMtow.style.width = `${mtowPct}%`;
+      document.getElementById('mtow-lbl').textContent = `MTOW Std: ${formatWeight(MTOW_LB, curUnit)} ${curUnit}`;
+      const structEl = document.getElementById('tow-struct-status');
+      if (state.towLb > MTOW_LB) {
+        barMtow.style.backgroundColor = '#ef4444';
+        structEl.textContent = `EXCEDE MTOW +${formatWeight(state.towLb - MTOW_LB, curUnit)} ${curUnit}`;
+        structEl.style.color = '#f87171';
+      } else {
+        barMtow.style.backgroundColor = mtowPct > 96 ? '#f59e0b' : '#22c55e';
+        structEl.textContent = `Margen: +${formatWeight(MTOW_LB - state.towLb, curUnit)} ${curUnit} (OK)`;
+        structEl.style.color = '#4ade80';
+      }
+
+      // CG Badges
+      const cgBadge = document.getElementById('cg-badge');
+      if (state.macReal < 16.5) {
+        cgBadge.textContent = 'CG Adelantado (Fwd)';
+        cgBadge.style.color = '#fbbf24';
+      } else if (state.macReal <= 25.0) {
+        cgBadge.textContent = 'Normal / Medio';
+        cgBadge.style.color = '#67e8f9';
+      } else {
+        cgBadge.textContent = 'CG Retrasado (Aft)';
+        cgBadge.style.color = '#c084fc';
+      }
+
+      const discEl = document.getElementById('cg-discrepancy-lbl');
+      if (Math.abs(a.cgDiscrepancy) >= 0.1) {
+        const dir = a.cgDiscrepancy < 0 ? 'más adelantado (pesado nariz)' : 'más retrasado';
+        discEl.textContent = `Discrepancia carga: ${a.cgDiscrepancy > 0 ? '+' : ''}${a.cgDiscrepancy.toFixed(1)}% MAC (${dir})`;
+        discEl.style.color = '#fbbf24';
+      } else {
+        discEl.textContent = 'Sin discrepancia de carga (Δ 0.0% MAC)';
+        discEl.style.color = '#94a3b8';
+      }
+
+      // TCC Pedestal Unit (uses Declared % MAC as entered by crew)
+      document.getElementById('tcc-rec-trim').textContent = a.tccDeclaredTrim.toFixed(1);
+      document.getElementById('tcc-wheel-cg').textContent = `${state.macDecl.toFixed(1)}%`;
+      document.getElementById('tcc-wheel-flap').textContent = `${state.flap}°`;
+
+      // Vertical Green Band Gauge (Scale 0.0 to 12.0 ANU)
+      const toPct = (v) => Math.max(0, Math.min(100, (v / 12.0) * 100));
+      const greenBottom = toPct(a.band.min);
+      const greenHeight = toPct(a.band.max) - greenBottom;
+      const greenBandEl = document.getElementById('vert-green-band');
+      greenBandEl.style.bottom = `${greenBottom}%`;
+      greenBandEl.style.height = `${greenHeight}%`;
+
+      document.getElementById('bug-tcc').style.bottom = `${toPct(a.requiredRealTrim)}%`;
+      document.getElementById('bug-act').style.bottom = `${toPct(state.appliedTrim)}%`;
+
+      document.getElementById('stat-req-real').textContent = `${a.requiredRealTrim.toFixed(1)} ANU`;
+      document.getElementById('stat-act-trim').textContent = `${state.appliedTrim.toFixed(1)} ANU`;
+
+      const hornBadge = document.getElementById('horn-badge');
+      if (!a.inGreenBand) {
+        hornBadge.textContent = 'TAKEOFF WARNING: HORN!';
+        hornBadge.style.color = '#f87171';
+        hornBadge.style.borderColor = '#ef4444';
+      } else {
+        hornBadge.textContent = 'HORN: SILENT (GREEN)';
+        hornBadge.style.color = '#4ade80';
+        hornBadge.style.borderColor = 'rgba(34, 197, 94, 0.45)';
+      }
+
+      // Status Banner
+      const banner = document.getElementById('status-banner');
+      const led = document.getElementById('status-led');
+      const title = document.getElementById('status-title');
+      const desc = document.getElementById('status-desc');
+      const pill = document.getElementById('delta-pill');
+      const sign = a.effectiveDelta > 0 ? '+' : '';
+      pill.textContent = `Δ ${sign}${a.effectiveDelta.toFixed(1)} ANU`;
+
+      if (!a.inGreenBand) {
+        banner.className = 'status-banner danger';
+        led.className = 'led danger';
+        title.textContent = 'ALARMA CONFIGURACIÓN (FUERA BANDA VERDE)';
+        title.style.color = '#fca5a5';
+        desc.textContent = `Trim ${state.appliedTrim.toFixed(1)} ANU fuera de rango [${a.band.min}–${a.band.max} ANU].`;
+        pill.style.color = '#fca5a5';
+      } else if (Math.abs(a.effectiveDelta) <= 0.4) {
+        banner.className = 'status-banner ok';
+        led.className = 'led ok';
+        title.textContent = 'TRIM ÓPTIMO PARA CENTRADO REAL';
+        title.style.color = '#86efac';
+        desc.textContent = `Equilibrado con ${a.requiredRealTrim.toFixed(1)} ANU requeridos.`;
+        pill.style.color = '#86efac';
+      } else if (a.effectiveDelta < -0.4) {
+        banner.className = 'status-banner warn';
+        led.className = 'led warn';
+        title.textContent = 'DÉFICIT NOSE-UP (NARIZ PESADA)';
+        title.style.color = '#fcd34d';
+        desc.textContent = `Faltan ${Math.abs(a.effectiveDelta).toFixed(1)} ANU para compensar el CG real (${state.macReal.toFixed(1)}%).`;
+        pill.style.color = '#fcd34d';
+      } else {
+        banner.className = 'status-banner danger';
+        led.className = 'led danger';
+        title.textContent = 'EXCESO NOSE-UP (SOBRE-TRIMADO)';
+        title.style.color = '#fca5a5';
+        desc.textContent = `Trim +${a.effectiveDelta.toFixed(1)} ANU sobre lo requerido. Riesgo de sobre-rotación.`;
+        pill.style.color = '#fca5a5';
+      }
+
+      // Rotation Feel Card
+      const feelHead = document.getElementById('feel-head');
+      const feelBody = document.getElementById('feel-body');
+      if (a.effectiveDelta < -0.4) {
+        feelHead.textContent = 'NARIZ PESADA / ROTACIÓN TARDÍA';
+        feelHead.style.color = '#fbbf24';
+        feelBody.textContent = `Con CG real de ${state.macReal.toFixed(1)}% MAC y trim en ${state.appliedTrim.toFixed(1)} ANU, falta momento nose-up. En VR (${state.vr} KIAS) exige ~${a.pullForceLb} lb de tracción y retrasa el despegue ${a.rotDelaySec} s.`;
+      } else if (a.effectiveDelta > 0.6) {
+        feelHead.textContent = 'NARIZ LIVIANA / RIESGO TAIL STRIKE';
+        feelHead.style.color = '#f87171';
+        feelBody.textContent = `Con ${state.appliedTrim.toFixed(1)} ANU (+${a.effectiveDelta.toFixed(1)} sobre requerido), el estabilizador levanta el morro con poca fuerza (~${a.pullForceLb} lb). Vigilar actitud para no superar 11.5° en pista.`;
+      } else {
+        feelHead.textContent = 'ROTACIÓN NOMINAL / EQUILIBRADA';
+        feelHead.style.color = '#4ade80';
+        feelBody.textContent = `El trim de ${state.appliedTrim.toFixed(1)} ANU compensa el centrado real (${state.macReal.toFixed(1)}% MAC) y Flaps ${state.flap}°. Rotación limpia en ${state.vr} KIAS con ~${a.pullForceLb} lb de esfuerzo.`;
+      }
+
+      // Metrics Strip
+      const mForce = document.getElementById('metric-force');
+      mForce.textContent = `${a.pullForceLb} lb (${a.pullForceLb > 52 ? 'Pesada' : a.pullForceLb < 24 ? 'Muy Liviana' : 'Nominal'})`;
+      mForce.style.color = a.pullForceLb > 52 ? '#fbbf24' : a.pullForceLb < 24 ? '#f87171' : '#4ade80';
+
+      const mDelay = document.getElementById('metric-delay');
+      if (a.rotDelaySec > 0.2) {
+        mDelay.textContent = `+${a.rotDelaySec} s (+${a.extraRollFt} ft)`;
+        mDelay.style.color = '#f87171';
+      } else if (a.rotDelaySec < -0.2) {
+        mDelay.textContent = `${a.rotDelaySec} s (Anticipada)`;
+        mDelay.style.color = '#fbbf24';
+      } else {
+        mDelay.textContent = `0.0 s (Exacta en VR)`;
+        mDelay.style.color = '#4ade80';
+      }
+
+      const mRoll = document.getElementById('metric-roll');
+      mRoll.textContent = `${a.totalRollFt.toLocaleString()} ft (${Math.round(a.totalRollFt * FT_TO_M)} m)`;
+      mRoll.style.color = a.totalRollFt <= state.rwyFt * 0.85 ? '#fff' : '#f87171';
+
+      const mTail = document.getElementById('metric-tail');
+      if (a.tailStrikeRisk) {
+        mTail.textContent = `ALERTA (${a.peakPitchDeg}° / 11.5° lim)`;
+        mTail.style.color = '#f87171';
+      } else {
+        mTail.textContent = `Seguro (${a.peakPitchDeg}° pico)`;
+        mTail.style.color = '#4ade80';
+      }
+
+      renderAdvisor(a);
+      if (!sim.running) drawCanvas();
+    }
+
+    function renderAdvisor(a) {
+      const container = document.getElementById('advisor-grid');
+      const unitStr = state.weightUnit.toUpperCase();
+      const dispShift = state.weightUnit === 'lb' ? a.cargoShiftLb : Math.round(a.cargoShiftLb / KG_TO_LB);
+
+      if (a.effectiveDelta < -0.4) {
+        const causeText = a.cgDiscrepancy < -0.2
+          ? `Existe carga no declarada hacia proa: el CG real está en <strong>${state.macReal.toFixed(1)}% MAC</strong> frente al <strong>${state.macDecl.toFixed(1)}% MAC</strong> ingresado en el Load Sheet.`
+          : `El trim ajustado en pedestal (<strong>${state.appliedTrim.toFixed(1)} ANU</strong>) está por debajo de los <strong>${a.requiredRealTrim.toFixed(1)} ANU</strong> necesarios para <strong>${state.macReal.toFixed(1)}% MAC</strong> y Flaps ${state.flap}°.`;
+
+        container.innerHTML = `
+          <div class="adv-box warn">
+            <div class="adv-title" style="color:#fbbf24;">Diagnóstico de Nariz Pesada</div>
+            <p style="color:#cbd5e1;">${causeText}</p>
+            <ul>
+              <li>Déficit efectivo de trimado: <strong>${a.effectiveDelta.toFixed(1)} ANU</strong>.</li>
+              <li>Esfuerzo extra en columna en VR (${state.vr} KIAS): <strong>+${a.pullForceLb - 38} lb</strong>.</li>
+              <li>Consumo extra de pista antes de levantar nariz: <strong>+${a.extraRollFt} ft (${Math.round(a.extraRollFt * FT_TO_M)} m)</strong>.</li>
+            </ul>
+          </div>
+          <div class="adv-box ok">
+            <div class="adv-title" style="color:#4ade80;">Solución Operativa (Pedestal o Carga)</div>
+            <ul>
+              <li><strong>Opción A (Ajuste de Trim):</strong> Llevar el estabilizador horizontal a <strong>${a.requiredRealTrim.toFixed(1)} ANU</strong> antes de aplicar potencia de despegue.</li>
+              <li><strong>Opción B (Redistribución de Carga):</strong> Si el CG real es ${state.macReal.toFixed(1)}% MAC y deseas centrarlo a ${a.targetMac.toFixed(1)}% MAC, traslada <strong>${dispShift.toLocaleString()} ${unitStr}</strong> desde bodega delantera a bodega trasera (brazo ~46 ft).</li>
+            </ul>
+          </div>
+        `;
+      } else if (a.effectiveDelta > 0.6) {
+        container.innerHTML = `
+          <div class="adv-box danger">
+            <div class="adv-title" style="color:#f87171;">Diagnóstico: Exceso de Trim Nose-Up</div>
+            <p style="color:#cbd5e1;">El trim aplicado (<strong>${state.appliedTrim.toFixed(1)} ANU</strong>) supera en <strong>+${a.effectiveDelta.toFixed(1)} ANU</strong> el valor requerido (<strong>${a.requiredRealTrim.toFixed(1)} ANU</strong>).</p>
+            <ul>
+              <li>Alta sensibilidad en cabeceo al acercarse a ${state.vr} KIAS.</li>
+              <li>Actitud proyectada: <strong>${a.peakPitchDeg}°</strong> (límite geométrico MD-88: 11.5°).</li>
+            </ul>
+          </div>
+          <div class="adv-box ok">
+            <div class="adv-title" style="color:#4ade80;">Solución Operativa</div>
+            <ul>
+              <li><strong>Corrección en Pedestal:</strong> Reducir el Longitudinal Trim desde <strong>${state.appliedTrim.toFixed(1)} ANU</strong> hasta <strong>${a.requiredRealTrim.toFixed(1)} ANU</strong>.</li>
+              <li><strong>Control en Rotación:</strong> Evitar tirón brusco en VR; limitar tasa de rotación a ~2.5°/s y detener cabeceo inicial en 10°–12°.</li>
+            </ul>
+          </div>
+        `;
+      } else {
+        container.innerHTML = `
+          <div class="adv-box ok">
+            <div class="adv-title" style="color:#4ade80;">Configuración Validada</div>
+            <p style="color:#cbd5e1;">El trim aplicado (<strong>${state.appliedTrim.toFixed(1)} ANU</strong>) coincide con el centrado real (<strong>${state.macReal.toFixed(1)}% MAC</strong>) y <strong>Flaps ${state.flap}°</strong> dentro de la banda verde.</p>
+          </div>
+          <div class="adv-box">
+            <div class="adv-title" style="color:#22d3ee;">Perfil de Despegue Nominal</div>
+            <p style="color:#cbd5e1;">Aceleración hasta <strong>VR ${state.vr} KIAS</strong> con rotación fluida (~38 lb fuerza columna) para capturar <strong>V2 (${state.v2} KIAS)</strong> a 35 ft sobre pista.</p>
+          </div>
+        `;
+      }
+    }
+
+    // =========================================================================
+    // SIMULATION ENGINE (PLAY, PAUSE, RESET, 1X / 0.5X SPEED)
+    // =========================================================================
+    function startSimulation() {
+      if (sim.running && sim.paused) {
+        sim.paused = false;
+        document.getElementById('btn-sim-pause').textContent = '❚❚ PAUSA';
+        return;
+      }
+      if (sim.running) return;
+
+      resetSimulation();
+      sim.running = true;
+      sim.paused = false;
+      document.getElementById('btn-sim-play').disabled = true;
+      let lastTime = performance.now();
+
+      function loop(now) {
+        if (!sim.running) return;
+        const rawDt = Math.min(0.05, (now - lastTime) / 1000);
+        lastTime = now;
+
+        if (!sim.paused) {
+          stepPhysics(rawDt * 2.0 * sim.speedMult);
+          drawCanvas();
+        }
+        sim.rafId = requestAnimationFrame(loop);
+      }
+      sim.rafId = requestAnimationFrame(loop);
+    }
+
+    function togglePauseSimulation() {
+      if (!sim.running) return;
+      sim.paused = !sim.paused;
+      document.getElementById('btn-sim-pause').textContent = sim.paused ? '▶ REANUDAR' : '❚❚ PAUSA';
+      if (sim.paused) {
+        sim.callout = 'SIMULACIÓN EN PAUSA';
+        document.getElementById('hud-callout').textContent = sim.callout;
+      }
+    }
+
+    function setSimSpeed(mult) {
+      sim.speedMult = mult;
+      document.getElementById('btn-speed-1x').className = mult === 1.0 ? 'btn-sim speed active' : 'btn-sim speed';
+      document.getElementById('btn-speed-2x').className = mult === 2.0 ? 'btn-sim speed active' : 'btn-sim speed';
+    }
+
+    function resetSimulation() {
+      sim.running = false;
+      sim.paused = false;
+      if (sim.rafId) cancelAnimationFrame(sim.rafId);
+      sim.time = 0;
+      sim.ias = 0;
+      sim.distFt = 0;
+      sim.altFt = 0;
+      sim.pitchDeg = 0;
+      sim.vrTime = null;
+      sim.liftoffDistFt = null;
+      sim.callout = 'LISTO EN CABECERA';
+
+      document.getElementById('btn-sim-play').disabled = false;
+      document.getElementById('btn-sim-pause').textContent = '❚❚ PAUSA';
+      updateHud(0);
+      drawCanvas();
+    }
+
+    function stepPhysics(dt) {
+      const a = analyzeTakeoff();
+      sim.time += dt;
+
+      const weightRatio = 136770 / state.towLb;
+      sim.ias += 7.5 * weightRatio * dt;
+      const gsKt = Math.max(0, sim.ias - state.windKt);
+      sim.distFt += gsKt * 1.6878 * dt;
+
+      let pullForce = 0;
+
+      if (sim.ias < state.v1) {
+        sim.callout = `ACELERANDO • V1 EN ${Math.max(0, Math.round(state.v1 - sim.ias))} KT`;
+      } else if (sim.ias < state.vr) {
+        sim.callout = `V1 SUPERADA • HACIA VR (${state.vr} KT)`;
+      } else {
+        if (sim.vrTime === null) sim.vrTime = sim.time;
+        const sinceVr = sim.time - sim.vrTime;
+
+        if (a.effectiveDelta < -0.4 && sinceVr < a.rotDelaySec) {
+          pullForce = a.pullForceLb;
+          sim.pitchDeg = Math.min(1.4, sinceVr * 0.75);
+          sim.callout = `VR ${state.vr} KT • ¡NARIZ PESADA! (${pullForce} LB EN COLUMNA)`;
+        } else {
+          pullForce = a.pullForceLb;
+          const rotRate = a.effectiveDelta > 0.6 ? 4.4 : a.effectiveDelta < -0.4 ? 2.2 : 3.2;
+          const targetPitch = a.effectiveDelta > 0.6 ? a.peakPitchDeg : 10.5;
+          sim.pitchDeg = Math.min(targetPitch, sim.pitchDeg + rotRate * dt);
+
+          if (sim.pitchDeg >= 5.5) {
+            if (sim.liftoffDistFt === null) sim.liftoffDistFt = Math.round(sim.distFt);
+            sim.altFt += (sim.pitchDeg - 4.0) * 6.5 * dt;
+            if (a.tailStrikeRisk && sim.altFt < 12) {
+              sim.callout = `¡ALERTA TAIL STRIKE! PITCH ${sim.pitchDeg.toFixed(1)}°`;
+            } else {
+              sim.callout = `LIFTOFF (${sim.liftoffDistFt.toLocaleString()} FT) • ASCENSO A V2 (${state.v2} KT)`;
+            }
+          } else {
+            sim.callout = `ROTANDO EN VR (${Math.round(sim.ias)} KIAS)`;
+          }
+        }
+      }
+
+      updateHud(pullForce);
+
+      if (sim.altFt >= 145 || sim.distFt >= state.rwyFt + 1500) {
+        sim.running = false;
+        document.getElementById('btn-sim-play').disabled = false;
+        const loFt = sim.liftoffDistFt || Math.round(sim.distFt);
+        sim.callout = `DESPEGUE COMPLETADO • LIFTOFF: ${loFt.toLocaleString()} FT (${Math.round(loFt * FT_TO_M)} M)`;
+        updateHud(0);
+      }
+    }
+
+    function updateHud(forceLb) {
+      document.getElementById('hud-ias').textContent = `${Math.round(sim.ias)} KIAS`;
+      document.getElementById('hud-dist').textContent = `${Math.round(sim.distFt).toLocaleString()} ft (${Math.round(sim.distFt * FT_TO_M)} m)`;
+      document.getElementById('hud-pitch').textContent = `${sim.pitchDeg.toFixed(1)}°`;
+      document.getElementById('hud-force').textContent = `${Math.round(forceLb)} lb`;
+
+      const calloutEl = document.getElementById('hud-callout');
+      calloutEl.textContent = sim.callout;
+      if (sim.callout.includes('ALERTA') || sim.callout.includes('PESADA')) {
+        calloutEl.style.borderColor = '#ef4444';
+        calloutEl.style.color = '#fca5a5';
+      } else if (sim.callout.includes('LIFTOFF') || sim.callout.includes('COMPLETADO')) {
+        calloutEl.style.borderColor = '#22c55e';
+        calloutEl.style.color = '#86efac';
+      } else {
+        calloutEl.style.borderColor = 'rgba(245, 158, 11, 0.5)';
+        calloutEl.style.color = '#fbbf24';
+      }
+    }
+
+    function drawCanvas() {
+      const canvas = document.getElementById('simCanvas');
+      if (!canvas) return;
+      const dpr = window.devicePixelRatio || 1;
+      const rect = canvas.getBoundingClientRect();
+      canvas.width = rect.width * dpr;
+      canvas.height = rect.height * dpr;
+
+      const ctx = canvas.getContext('2d');
+      ctx.scale(dpr, dpr);
+      const w = rect.width;
+      const h = rect.height;
+
+      // Sky gradient
+      const grad = ctx.createLinearGradient(0, 0, 0, h);
+      grad.addColorStop(0, '#060911');
+      grad.addColorStop(0.75, '#0e1522');
+      grad.addColorStop(1, '#1a2436');
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, w, h);
+
+      // Reference grid
+      ctx.strokeStyle = 'rgba(148, 163, 184, 0.08)';
+      ctx.lineWidth = 1;
+      for (let y = 45; y < h - 40; y += 36) {
+        ctx.beginPath();
+        ctx.moveTo(0, y);
+        ctx.lineTo(w, y);
+        ctx.stroke();
+      }
+
+      const groundY = h - 40;
+
+      // Runway
+      ctx.fillStyle = '#1b2434';
+      ctx.fillRect(0, groundY, w, 40);
+      ctx.strokeStyle = '#475569';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(0, groundY);
+      ctx.lineTo(w, groundY);
+      ctx.stroke();
+
+      // Centerline stripes
+      const scroll = (sim.distFt * 0.25) % 80;
+      ctx.fillStyle = '#94a3b8';
+      for (let x = -scroll; x < w; x += 80) {
+        ctx.fillRect(x, groundY + 12, 36, 3);
+      }
+
+      // Distance ticks
+      ctx.fillStyle = '#64748b';
+      ctx.font = '10px monospace';
+      const baseTick = Math.floor(sim.distFt / 1000) * 1000;
+      for (let i = 0; i < 6; i++) {
+        const ft = baseTick + i * 1000;
+        const tx = 110 + (ft - sim.distFt) * 0.25;
+        if (tx > 15 && tx < w - 30) {
+          ctx.fillText(`${ft} FT`, tx, groundY + 31);
+        }
+      }
+
+      // Aircraft position
+      const planeX = Math.min(w * 0.42, 130 + sim.distFt * 0.015);
+      const planeY = groundY - Math.min(h * 0.48, sim.altFt * 0.85);
+
+      ctx.save();
+      ctx.translate(planeX, planeY);
+      ctx.rotate(-(sim.pitchDeg * Math.PI) / 180);
+
+      // Main & Nose Gear
+      ctx.strokeStyle = '#94a3b8';
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.moveTo(0, -14); ctx.lineTo(0, -3);
+      ctx.moveTo(58, -14); ctx.lineTo(58, -3);
+      ctx.stroke();
+
+      ctx.fillStyle = '#0f172a';
+      ctx.beginPath(); ctx.arc(0, -3, 3.5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.beginPath(); ctx.arc(58, -3, 3, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+
+      // MD-88 Fuselage
+      ctx.fillStyle = '#e2e8f0';
+      ctx.beginPath();
+      ctx.moveTo(-48, -22);
+      ctx.lineTo(64, -22);
+      ctx.quadraticCurveTo(82, -21, 86, -16);
+      ctx.quadraticCurveTo(80, -12, 64, -12);
+      ctx.lineTo(-48, -14);
+      ctx.closePath();
+      ctx.fill();
+
+      // Cheatline
+      ctx.fillStyle = '#f59e0b';
+      ctx.fillRect(-42, -18, 108, 2);
+
+      // Cockpit windows
+      ctx.fillStyle = '#0f172a';
+      ctx.beginPath();
+      ctx.moveTo(68, -21); ctx.lineTo(77, -18); ctx.lineTo(68, -17);
+      ctx.closePath();
+      ctx.fill();
+
+      // Rear JT8D Engine Nacelle
+      ctx.fillStyle = '#cbd5e1';
+      ctx.strokeStyle = '#475569';
+      ctx.lineWidth = 1;
+      ctx.fillRect(-42, -28, 26, 8);
+      ctx.strokeRect(-42, -28, 26, 8);
+
+      // Vertical Fin & T-Tail
+      ctx.fillStyle = '#cbd5e1';
+      ctx.beginPath();
+      ctx.moveTo(-36, -22); ctx.lineTo(-54, -48); ctx.lineTo(-42, -48); ctx.lineTo(-24, -22);
+      ctx.closePath();
+      ctx.fill();
+
+      // Moving Horizontal Stabilizer
+      ctx.save();
+      ctx.translate(-48, -47);
+      ctx.rotate((state.appliedTrim * 1.4 * Math.PI) / 180);
+      ctx.fillStyle = '#fbbf24';
+      ctx.fillRect(-10, -2, 20, 3.5);
+      ctx.restore();
+
+      // Wing & Flap
+      ctx.fillStyle = '#94a3b8';
+      ctx.beginPath();
+      ctx.moveTo(-8, -15); ctx.lineTo(16, -15); ctx.lineTo(-14, -11);
+      ctx.closePath();
+      ctx.fill();
+
+      // Tail strike spark
+      if (sim.altFt < 4 && sim.pitchDeg >= 11.4) {
+        ctx.fillStyle = '#ef4444';
+        ctx.beginPath(); ctx.arc(-50, -12, 6, 0, Math.PI * 2); ctx.fill();
+      }
+
+      ctx.restore();
+
+      // Dynamic Force Vectors during rotation / roll
+      if (sim.ias >= state.v1) {
+        const a = analyzeTakeoff();
+        // CG Downward Weight Vector
+        drawVector(ctx, planeX + 26, planeY - 38, planeX + 26, planeY - 10, '#ef4444', `CG ${state.macReal.toFixed(1)}%`);
+        // Tail Aerodynamic Downforce Vector
+        const tailCol = a.effectiveDelta >= -0.3 ? '#22c55e' : '#f59e0b';
+        drawVector(ctx, planeX - 48, planeY - 60, planeX - 48, planeY - 34, tailCol, `TRIM ${state.appliedTrim.toFixed(1)} ANU`);
+      }
+    }
+
+    function drawVector(ctx, x1, y1, x2, y2, color, label) {
+      ctx.save();
+      ctx.strokeStyle = color;
+      ctx.fillStyle = color;
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(x1, y1);
+      ctx.lineTo(x2, y2);
+      ctx.stroke();
+
+      const ang = Math.atan2(y2 - y1, x2 - x1);
+      ctx.beginPath();
+      ctx.moveTo(x2, y2);
+      ctx.lineTo(x2 - 6 * Math.cos(ang - Math.PI / 6), y2 - 6 * Math.sin(ang - Math.PI / 6));
+      ctx.lineTo(x2 - 6 * Math.cos(ang + Math.PI / 6), y2 - 6 * Math.sin(ang + Math.PI / 6));
+      ctx.closePath();
+      ctx.fill();
+
+      ctx.font = 'bold 9px monospace';
+      ctx.fillText(label, x1 - 22, y1 - 5);
+      ctx.restore();
+    }
+
+    // =========================================================================
+    // OFFLINE CLIPBOARD EXPORT & TOAST
+    // =========================================================================
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.style.display = 'block';
+      setTimeout(() => { el.style.display = 'none'; }, 2600);
+    }
+
+    function copyReport() {
+      const a = analyzeTakeoff();
+      const lines = [
+        '=== RESUMEN DE DESPACHO & TRIM MD-88 ===',
+        `ZFW (Zero Fuel Weight): ${Math.round(state.zfwLb).toLocaleString()} lb (${Math.round(state.zfwLb / KG_TO_LB).toLocaleString()} kg) [MZFW: 122,000 lb]`,
+        `Takeoff Fuel: ${Math.round(state.fuelLb).toLocaleString()} lb (${Math.round(state.fuelLb / KG_TO_LB).toLocaleString()} kg)`,
+        `TOW (ZFW + Fuel): ${Math.round(state.towLb).toLocaleString()} lb (${Math.round(state.towLb / KG_TO_LB).toLocaleString()} kg) [MTOW: 149,500 lb]`,
+        `% MAC Declarado: ${state.macDecl.toFixed(1)}% | % MAC Real: ${state.macReal.toFixed(1)}%`,
+        `Flaps Despegue: ${state.flap}°`,
+        `Velocidades: V1 ${state.v1} kt | VR ${state.vr} kt | V2 ${state.v2} kt`,
+        `Trim TCC (Declarado): ${a.tccDeclaredTrim.toFixed(1)} ANU | Requerido Real: ${a.requiredRealTrim.toFixed(1)} ANU`,
+        `Trim Aplicado: ${state.appliedTrim.toFixed(1)} ANU (Delta: ${a.effectiveDelta > 0 ? '+' : ''}${a.effectiveDelta.toFixed(1)} ANU)`,
+        `Banda Verde [${a.band.min}–${a.band.max} ANU]: ${a.inGreenBand ? 'OK' : 'TAKEOFF WARNING HORN'}`,
+        `Esfuerzo Columna VR: ${a.pullForceLb} lb | Carrera Est.: ${a.totalRollFt.toLocaleString()} ft`
+      ].join('\n');
+
+      const ta = document.createElement('textarea');
+      ta.value = lines;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      try {
+        document.execCommand('copy');
+        showToast('Resumen de despacho copiado al portapapeles.');
+      } catch (e) {
+        showToast('No se pudo acceder al portapapeles.');
+      }
+      document.body.removeChild(ta);
+    }
+
+    // =========================================================================
+    // INIT
+    // =========================================================================
+    window.addEventListener('resize', () => {
+      if (!sim.running) drawCanvas();
+    });
+
+    window.onload = function () {
+      loadState();
+      applyStateToInputs();
+      updateDashboard();
+      drawCanvas();
+    };
+  </script>
+</body>
+</html>
+```
